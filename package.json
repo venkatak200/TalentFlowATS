@@ -1,0 +1,12 @@
+{
+  "name": "talentflow-ats",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TalentFlow ATS - Recruiter Pipeline, AI Resume Tailor & Public Careers Portal",
+  "scripts": {
+    "dev": "npx serve . -l 3000",
+    "deploy:vercel": "vercel --prod",
+    "deploy:netlify": "netlify deploy --prod --dir=.",
+    "deploy:firebase": "firebase deploy"
+  }
+}

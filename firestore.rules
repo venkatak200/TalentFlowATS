@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Public Careers Site can read active jobs; only signed-in recruiters can create/edit/delete jobs
+    match /jobs/{jobId} {
+      allow read: if true;
+      allow create, update, delete: if request.auth != null;
+    }
+
+    // External applicants can submit applications (create); only signed-in recruiters can view/update/delete candidates
+    match /candidates/{candidateId} {
+      allow create: if request.resource.data.keys().hasAll(['name', 'email', 'jobId', 'stage'])
+                    && request.resource.data.stage == 'Applied';
+      allow read, update, delete: if request.auth != null;
+    }
+
+    // Activity feed: public application logs allowed on create; full access for recruiters
+    match /activities/{activityId} {
+      allow create: if true;
+      allow read, update, delete: if request.auth != null;
+    }
+  }
+}
