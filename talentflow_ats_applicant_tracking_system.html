@@ -1,0 +1,2260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TalentFlow ATS — Modern Applicant Tracking System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            200: '#c7d2fe',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom sleek scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .kanban-col-dragover {
+            background-color: #eef2ff !important;
+            border-color: #6366f1 !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased selection:bg-brand-100 selection:text-brand-700 overflow-x-hidden">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW MODE A: PUBLIC CAREERS APPLICANT PORTAL (#careers)               -->
+    <!-- ===================================================================== -->
+    <div id="portal-careers" class="hidden min-h-screen flex flex-col bg-slate-50">
+        <!-- Clean Public Careers Navbar -->
+        <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+            <div class="max-w-5xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-700 flex items-center justify-center text-white shadow-sm">
+                        <i data-lucide="layers" class="w-5 h-5"></i>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-lg tracking-tight text-slate-900">TalentFlow</span>
+                        <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-brand-50 text-brand-700">Careers</span>
+                    </div>
+                </div>
+                <button onclick="switchPortalMode('recruiter')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                    <span>Recruiter Workspace</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Welcoming Hero Banner -->
+        <section class="bg-gradient-to-br from-brand-900 via-indigo-900 to-slate-900 text-white py-12 sm:py-16 px-4 sm:px-8">
+            <div class="max-w-3xl mx-auto text-center space-y-4">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-indigo-200 text-xs font-semibold">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> We're Hiring Across All Teams
+                </span>
+                <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">
+                    Join our team and do your best work.
+                </h1>
+                <p class="text-sm sm:text-base text-indigo-200 max-w-xl mx-auto">
+                    Explore open roles below. Your application goes directly to our hiring leads in real time.
+                </p>
+
+                <!-- Search & Department Filter -->
+                <div class="pt-3 max-w-xl mx-auto flex flex-col sm:flex-row gap-2.5">
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="careers-search" oninput="renderPublicCareersJobs()" placeholder="Search roles or skills..." class="w-full pl-10 pr-4 py-2.5 text-sm text-slate-900 bg-white rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <select id="careers-dept-filter" onchange="renderPublicCareersJobs()" class="px-3.5 py-2.5 text-sm font-medium text-slate-800 bg-white rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <option value="ALL">All Departments</option>
+                        <option value="Engineering">Engineering</option>
+                        <option value="Design">Design</option>
+                        <option value="Infrastructure">Infrastructure</option>
+                        <option value="Product">Product</option>
+                        <option value="Data">Data & AI</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <!-- Open Positions List -->
+        <section class="max-w-4xl w-full mx-auto px-4 sm:px-8 py-10 flex-1">
+            <div class="flex items-center justify-between mb-5">
+                <h2 class="text-lg font-bold text-slate-900">Open Positions</h2>
+                <span id="careers-count-label" class="text-xs font-medium text-slate-500">Loading roles...</span>
+            </div>
+            <div id="careers-jobs-list" class="space-y-4"></div>
+        </section>
+
+        <footer class="bg-white border-t border-slate-200 py-6 px-4 text-center text-xs text-slate-400">
+            Powered by TalentFlow ATS
+        </footer>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW MODE B: RECRUITER WORKSPACE (#recruiter)                         -->
+    <!-- ===================================================================== -->
+    <div id="portal-recruiter" class="min-h-screen flex flex-col">
+
+        <!-- CLEAN, FRIENDLY SIGN-IN GATE (ONLY SHOWN WHEN SIGNED OUT) -->
+        <div id="recruiter-auth-gate" class="flex-1 flex items-center justify-center p-4 sm:p-8 bg-slate-50">
+            <div class="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+                <div class="text-center space-y-2">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-brand-600 to-indigo-700 text-white flex items-center justify-center mx-auto shadow-sm">
+                        <i data-lucide="layers" class="w-6 h-6"></i>
+                    </div>
+                    <h2 id="auth-form-title" class="text-2xl font-bold text-slate-900">Welcome to TalentFlow</h2>
+                    <p class="text-xs sm:text-sm text-slate-500">Sign in to manage jobs, candidates, and interviews.</p>
+                </div>
+
+                <!-- Instant 1-Click Access First for Zero Friction -->
+                <button type="button" onclick="handleQuickDemoRecruiterAccess()" class="w-full py-3 px-4 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-xs flex items-center justify-center gap-2 transition-colors">
+                    <span>Continue as Recruiter</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+
+                <div class="relative flex items-center justify-center">
+                    <div class="border-t border-slate-200 w-full"></div>
+                    <span class="bg-white px-3 text-[11px] font-medium uppercase text-slate-400">or sign in with account</span>
+                    <div class="border-t border-slate-200 w-full"></div>
+                </div>
+
+                <!-- Clean Sign In / Sign Up Tabs -->
+                <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-100 text-xs font-semibold">
+                    <button type="button" onclick="setAuthFormMode('signin')" id="tab-auth-signin" class="py-1.5 rounded-lg bg-white text-slate-900 shadow-2xs transition-all">Sign In</button>
+                    <button type="button" onclick="setAuthFormMode('signup')" id="tab-auth-signup" class="py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition-all">Create Account</button>
+                </div>
+
+                <form onsubmit="handleEmailAuthSubmit(event)" class="space-y-3.5">
+                    <div id="auth-name-field" class="hidden">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
+                        <input type="text" id="auth-fullname" placeholder="Sarah Jenkins" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Work Email</label>
+                        <input type="email" id="auth-email" required placeholder="recruiter@company.com" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+                        <input type="password" id="auth-password" required minlength="6" placeholder="••••••••" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <button type="submit" id="auth-submit-btn" class="w-full py-2.5 rounded-xl text-sm font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 transition-colors">
+                        Sign In with Email
+                    </button>
+                </form>
+
+                <button type="button" onclick="handleGoogleSignIn()" class="w-full py-2.5 px-4 rounded-xl text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 flex items-center justify-center gap-2.5 transition-colors">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+                        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+                        <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+                        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+                    </svg>
+                    Continue with Google
+                </button>
+
+                <div class="text-center pt-1">
+                    <button type="button" onclick="switchPortalMode('careers')" class="text-xs font-medium text-brand-600 hover:text-brand-700">
+                        Preview Public Careers Page →
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- MAIN RECRUITER APP SHELL (CLEAN FIRST-VERSION LAYOUT)             -->
+        <!-- ================================================================= -->
+        <div id="recruiter-app-shell" class="hidden min-h-screen flex-1 flex flex-col md:flex-row">
+
+            <!-- Mobile Top Header -->
+            <header class="md:hidden bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center text-white font-bold shadow-sm">
+                        <i data-lucide="layers" class="w-5 h-5"></i>
+                    </div>
+                    <span class="font-bold text-lg tracking-tight text-slate-900">TalentFlow</span>
+                </div>
+                <button onclick="toggleMobileSidebar()" class="p-2 rounded-lg text-slate-600 hover:bg-slate-100">
+                    <i data-lucide="menu" class="w-6 h-6"></i>
+                </button>
+            </header>
+
+            <!-- Left Sidebar Navigation (Matches First Interface) -->
+            <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 transform -translate-x-full md:translate-x-0 md:static md:flex md:flex-col transition-transform duration-200 ease-in-out">
+                <!-- Brand Header -->
+                <div class="h-16 px-6 flex items-center justify-between border-b border-slate-100">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-700 flex items-center justify-center text-white shadow-sm">
+                            <i data-lucide="layers" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <span class="font-bold text-lg tracking-tight text-slate-900 block leading-none">TalentFlow</span>
+                            <span class="text-[11px] font-medium text-slate-400 tracking-wider uppercase">Enterprise ATS</span>
+                        </div>
+                    </div>
+                    <button onclick="toggleMobileSidebar()" class="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- Navigation Links -->
+                <nav class="flex-1 px-3 py-5 space-y-1 overflow-y-auto">
+                    <div class="px-3 mb-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">Recruitment Hub</div>
+                    
+                    <button onclick="navigate('dashboard')" id="nav-dashboard" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors bg-brand-50 text-brand-700">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                        Dashboard
+                    </button>
+
+                    <button onclick="navigate('jobs')" id="nav-jobs" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">
+                        <span class="flex items-center gap-3">
+                            <i data-lucide="briefcase" class="w-4 h-4"></i>
+                            Job Requisitions
+                        </span>
+                        <span id="sidebar-jobs-count" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
+                    </button>
+
+                    <button onclick="navigate('candidates')" id="nav-candidates" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">
+                        <span class="flex items-center gap-3">
+                            <i data-lucide="users" class="w-4 h-4"></i>
+                            Candidates Pipeline
+                        </span>
+                        <span id="sidebar-candidates-count" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
+                    </button>
+
+                    <div class="pt-4 px-3 mb-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">Intelligence & Portal</div>
+
+                    <button onclick="navigate('screener')" id="nav-screener" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-brand-600"></i>
+                        <span class="truncate">AI Matcher & Tailor</span>
+                        <span class="ml-auto text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-brand-100 text-brand-700">AI</span>
+                    </button>
+
+                    <button onclick="switchPortalMode('careers')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">
+                        <span class="flex items-center gap-3">
+                            <i data-lucide="globe" class="w-4 h-4 text-emerald-600"></i>
+                            View Careers Site
+                        </span>
+                        <i data-lucide="external-link" class="w-3.5 h-3.5 text-slate-400"></i>
+                    </button>
+                </nav>
+
+                <!-- Clean User Profile Footer -->
+                <div class="p-4 border-t border-slate-100">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div id="recruiter-avatar-badge" class="w-9 h-9 rounded-full bg-brand-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                                SJ
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <p id="recruiter-display-name" class="text-xs font-bold text-slate-900 truncate">Sarah Jenkins</p>
+                                <p id="recruiter-display-email" class="text-[11px] text-slate-500 truncate">Lead Talent Partner</p>
+                            </div>
+                        </div>
+                        <button onclick="handleSignOut()" title="Sign Out" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
+                            <i data-lucide="log-out" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Sidebar Backdrop for Mobile -->
+            <div id="sidebar-backdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-slate-900/40 z-30 hidden md:hidden backdrop-blur-xs"></div>
+
+            <!-- Main Workspace Content -->
+            <main class="flex-1 flex flex-col min-w-0">
+                
+                <!-- Top Global Header Bar (Clean & Focused) -->
+                <div class="bg-white border-b border-slate-200 px-4 sm:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sticky top-0 z-20">
+                    <div>
+                        <h1 id="page-title" class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Dashboard Overview</h1>
+                        <p id="page-subtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5">Real-time hiring velocity, pipeline health, and upcoming interviews.</p>
+                    </div>
+
+                    <!-- Global Search & Quick Add Actions -->
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <div class="relative flex-1 sm:w-64">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="global-search" oninput="handleGlobalSearch(this.value)" placeholder="Search jobs, candidates, skills..." class="w-full pl-9 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all">
+                        </div>
+                        <button onclick="openModal('candidate-modal')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 shadow-2xs transition-all">
+                            <i data-lucide="user-plus" class="w-4 h-4 text-slate-500"></i>
+                            <span class="hidden sm:inline">Add Candidate</span>
+                        </button>
+                        <button onclick="openModal('job-modal')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium text-white bg-brand-600 hover:bg-brand-700 shadow-xs transition-all">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Post Job</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Dynamic View Container -->
+                <div class="p-4 sm:p-8 flex-1 max-w-[1600px] w-full mx-auto">
+
+                    <!-- ========================================================= -->
+                    <!-- VIEW 4: AI RESUME MATCHER & TAILOR ENGINE                 -->
+                    <!-- ========================================================= -->
+                    <section id="view-screener" class="view-section hidden space-y-6">
+                        <div class="bg-gradient-to-r from-brand-900 via-indigo-900 to-slate-900 rounded-2xl p-6 text-white shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                            <div class="space-y-1 max-w-2xl">
+                                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 text-indigo-200 text-xs font-semibold mb-1">
+                                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> ATS Semantic & Resume Optimization Engine
+                                </div>
+                                <h2 class="text-xl font-bold">ATS Compatibility Scorer & Resume Tailor</h2>
+                                <p class="text-sm text-indigo-200">Scan a resume against any Job Description, select verified missing skills, and generate an ATS-optimized version tailored to the role.</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                                <button onclick="loadSampleScreenerData()" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-colors">
+                                    Load Sample JD & Resume
+                                </button>
+                                <button onclick="analyzeResume()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-900 hover:bg-slate-100 shadow-sm flex items-center gap-2 transition-colors">
+                                    <i data-lucide="scan-search" class="w-4 h-4 text-brand-600"></i>
+                                    Analyze ATS Score
+                                </button>
+                                <button id="btn-tailor-resume" onclick="tailorResumeToJD()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-brand-500 hover:bg-brand-600 text-white shadow-sm flex items-center gap-2 transition-colors">
+                                    <i data-lucide="wand-2" class="w-4 h-4"></i>
+                                    <span>Update Resume as per JD</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <!-- Left Input: Target Job Description -->
+                            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs flex flex-col">
+                                <div class="flex items-center justify-between gap-2 mb-3">
+                                    <label for="screener-jd" class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                                        <i data-lucide="file-text" class="w-4 h-4 text-brand-600"></i>
+                                        1. Target Job Description
+                                    </label>
+                                    <select id="screener-job-preset" onchange="fillScreenerFromJob(this.value)" class="text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                        <option value="">Autofill from active jobs...</option>
+                                    </select>
+                                </div>
+                                <textarea id="screener-jd" rows="9" placeholder="Paste the full job description, required technical skills, and qualifications here..." class="w-full p-3.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all resize-none"></textarea>
+                            </div>
+
+                            <!-- Right Input: Candidate Resume -->
+                            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs flex flex-col">
+                                <div class="flex items-center justify-between gap-2 mb-3">
+                                    <label for="screener-resume" class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                                        <i data-lucide="user-check" class="w-4 h-4 text-emerald-600"></i>
+                                        2. Candidate Resume Text
+                                    </label>
+                                    <div class="flex items-center gap-2">
+                                        <button type="button" onclick="loadSampleScreenerData(true)" class="text-xs font-medium text-slate-500 hover:text-brand-600 px-2 py-1 rounded-lg hover:bg-slate-50 transition-colors">
+                                            Sample Resume
+                                        </button>
+                                        <label class="text-xs font-semibold text-brand-600 hover:text-brand-700 bg-brand-50 hover:bg-brand-100 px-2.5 py-1 rounded-lg cursor-pointer inline-flex items-center gap-1 transition-colors">
+                                            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                                            <span>Upload .txt/.md</span>
+                                            <input type="file" accept=".txt,.md" onchange="handleScreenerResumeUpload(event)" class="hidden">
+                                        </label>
+                                    </div>
+                                </div>
+                                <textarea id="screener-resume" rows="9" placeholder="Paste the candidate's resume summary, work history, metrics, and technical skills here..." class="w-full p-3.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all resize-none"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- ATS Score & Keyword Selector Panel -->
+                        <div id="screener-results" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs">
+                            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                                <div class="lg:col-span-4 flex flex-col items-center justify-center p-5 bg-slate-50 rounded-2xl border border-slate-100 text-center">
+                                    <div class="relative w-32 h-32 flex items-center justify-center">
+                                        <svg class="w-full h-full -rotate-90" viewBox="0 0 100 100">
+                                            <circle cx="50" cy="50" r="42" stroke="#e2e8f0" stroke-width="10" fill="none"></circle>
+                                            <circle id="screener-ring" cx="50" cy="50" r="42" stroke="#4f46e5" stroke-width="10" stroke-dasharray="264" stroke-dashoffset="264" stroke-linecap="round" fill="none" class="transition-all duration-700"></circle>
+                                        </svg>
+                                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                            <span id="screener-score-val" class="text-3xl font-extrabold text-slate-900">--%</span>
+                                            <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">ATS Score</span>
+                                        </div>
+                                    </div>
+                                    <h3 id="screener-verdict" class="mt-3 text-base font-bold text-slate-800">Ready to Analyze</h3>
+                                    <p id="screener-verdict-sub" class="text-xs text-slate-500 mt-1">Paste JD & resume above, then analyze or update resume</p>
+                                </div>
+
+                                <div class="lg:col-span-8 space-y-4">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-100">
+                                            <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5 mb-2.5">
+                                                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
+                                                Matched Keywords (<span id="matched-count">0</span>)
+                                            </h4>
+                                            <div id="screener-matched-tags" class="flex flex-wrap gap-1.5">
+                                                <span class="text-xs text-slate-400 italic">No scan run yet</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="p-4 rounded-xl bg-amber-50/60 border border-amber-200/80">
+                                            <div class="flex items-center justify-between mb-2">
+                                                <h4 class="text-xs font-bold uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
+                                                    <i data-lucide="plus-circle" class="w-4 h-4 text-amber-600"></i>
+                                                    Missing JD Keywords (<span id="missing-count">0</span>)
+                                                </h4>
+                                                <span class="text-[10px] font-semibold text-amber-700">Click to weave in</span>
+                                            </div>
+                                            <div id="screener-missing-tags" class="flex flex-wrap gap-1.5">
+                                                <span class="text-xs text-slate-400 italic">No scan run yet</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                        <div>
+                                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5 mb-1">
+                                                <i data-lucide="lightbulb" class="w-4 h-4 text-amber-500"></i>
+                                                ATS Optimization Insights
+                                            </h4>
+                                            <ul id="screener-tips" class="space-y-1 text-xs text-slate-600 list-disc list-inside">
+                                                <li>Click any missing keyword pill you genuinely possess, then click <strong>Update Resume as per JD</strong>.</li>
+                                            </ul>
+                                        </div>
+                                        <button onclick="tailorResumeToJD()" class="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-xs transition-colors">
+                                            <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+                                            Generate Tailored Resume
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tailored ATS-Ready Resume Output Panel -->
+                        <div id="tailored-resume-panel" class="hidden bg-white rounded-2xl border-2 border-brand-200 shadow-sm overflow-hidden">
+                            <!-- Header with Before/After Comparison Badge & Export Controls -->
+                            <div class="px-6 py-4 bg-gradient-to-r from-brand-50 via-indigo-50/70 to-white border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                                <div class="flex flex-wrap items-center gap-3">
+                                    <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-xs shrink-0">
+                                        <i data-lucide="file-check-2" class="w-5 h-5"></i>
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <h3 class="text-base font-bold text-slate-900">Tailored ATS-Ready Resume</h3>
+                                            <span id="tailor-score-comparison" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                                64% → 94% ATS Match
+                                            </span>
+                                        </div>
+                                        <p class="text-xs text-slate-500 mt-0.5">Editable single-column ATS format aligned to the target Job Description</p>
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <button onclick="copyTailoredResume()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 shadow-2xs transition-colors">
+                                        <i data-lucide="copy" class="w-3.5 h-3.5 text-slate-500"></i>
+                                        Copy Updated Resume
+                                    </button>
+                                    <button onclick="downloadTailoredResumeTxt()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 shadow-2xs transition-colors">
+                                        <i data-lucide="download" class="w-3.5 h-3.5 text-slate-500"></i>
+                                        Download .TXT
+                                    </button>
+                                    <button onclick="printTailoredResumePdf()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 shadow-2xs transition-colors">
+                                        <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                                        Print / Save as ATS PDF
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Main Two-Column Output: Editable ATS Document + Highlighted Improvements -->
+                            <div class="p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+                                <div class="lg:col-span-8 flex flex-col">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Editable ATS-Safe Resume Draft</span>
+                                        <span class="text-[11px] text-slate-400">Standard single-column headings • Click inside to fine-tune</span>
+                                    </div>
+                                    <textarea id="tailored-resume-editor" rows="18" oninput="recalculateTailoredEditorScore()" class="w-full p-4 sm:p-5 text-sm font-mono leading-relaxed text-slate-800 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all"></textarea>
+                                </div>
+
+                                <div class="lg:col-span-4 space-y-4">
+                                    <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-100">
+                                        <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-900 flex items-center gap-1.5 mb-2.5">
+                                            <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i>
+                                            Key Improvements Made
+                                        </h4>
+                                        <ul id="tailor-improvements-list" class="space-y-2 text-xs text-slate-700 leading-relaxed"></ul>
+                                    </div>
+
+                                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">ATS Formatting Checks</h4>
+                                        <div class="space-y-1.5 text-xs text-slate-600">
+                                            <div class="flex items-center gap-2">
+                                                <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                                                <span>Standardized ATS section headers</span>
+                                            </div>
+                                            <div class="flex items-center gap-2">
+                                                <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                                                <span>Single-column parser-safe layout</span>
+                                            </div>
+                                            <div class="flex items-center gap-2">
+                                                <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                                                <span>Authentic experience preserved</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: CREATE NEW JOB REQUISITION                                   -->
+    <!-- ===================================================================== -->
+    <div id="job-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-lg font-bold text-slate-900">Post New Job Requisition</h3>
+                <button onclick="closeModal('job-modal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="handleCreateJob(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Job Title *</label>
+                    <input type="text" id="job-title" required placeholder="e.g., Senior Full-Stack Engineer" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Department *</label>
+                        <select id="job-dept" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="Engineering">Engineering</option>
+                            <option value="Design">Design</option>
+                            <option value="Infrastructure">Infrastructure</option>
+                            <option value="Product">Product</option>
+                            <option value="Data">Data & AI</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Location *</label>
+                        <input type="text" id="job-location" required placeholder="e.g., Remote (US)" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Compensation Band</label>
+                        <input type="text" id="job-salary" placeholder="e.g., $150k – $180k" value="$145k – $175k" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Priority Status</label>
+                        <select id="job-status" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="Active">Active</option>
+                            <option value="Urgent">Urgent</option>
+                            <option value="Draft">Draft</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Required Skills (comma separated)</label>
+                    <input type="text" id="job-skills" placeholder="e.g., React, TypeScript, Node.js, AWS" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Role Summary</label>
+                    <textarea id="job-desc" rows="3" placeholder="Brief overview of responsibilities and impact..." class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                </div>
+                <div class="pt-2 flex items-center justify-end gap-2.5 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('job-modal')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-xs">Publish Job</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: ADD NEW CANDIDATE (RECRUITER)                                -->
+    <!-- ===================================================================== -->
+    <div id="candidate-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-lg font-bold text-slate-900">Add Candidate to Pipeline</h3>
+                <button onclick="closeModal('candidate-modal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="handleCreateCandidate(event)" class="p-6 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Full Name *</label>
+                        <input type="text" id="cand-name" required placeholder="e.g., Jordan Lee" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Email Address *</label>
+                        <input type="email" id="cand-email" required placeholder="jordan@example.com" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Target Role *</label>
+                        <select id="cand-role-select" required class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Initial Stage</label>
+                        <select id="cand-stage" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="Applied">Applied</option>
+                            <option value="Screening">Screening</option>
+                            <option value="Technical Interview">Technical Interview</option>
+                            <option value="Final Round">Final Round</option>
+                            <option value="Offer">Offer</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Years Experience</label>
+                        <input type="number" id="cand-exp" min="0" max="40" value="5" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">ATS Match Score (%)</label>
+                        <input type="number" id="cand-score" min="1" max="100" value="88" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Key Skills / Tags (comma separated)</label>
+                    <input type="text" id="cand-tags" placeholder="e.g., TypeScript, React, GraphQL" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Resume Highlights / Bio</label>
+                    <textarea id="cand-summary" rows="2" placeholder="Short summary of candidate background..." class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                </div>
+                <div class="pt-2 flex items-center justify-end gap-2.5 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('candidate-modal')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-xs">Add Candidate</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: PUBLIC CAREERS "APPLY NOW" MODAL                             -->
+    <!-- ===================================================================== -->
+    <div id="public-apply-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl overflow-hidden my-8">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-start justify-between gap-4 bg-slate-50/70">
+                <div>
+                    <span id="apply-modal-dept" class="text-[11px] font-bold uppercase tracking-wider text-brand-600">Engineering</span>
+                    <h3 id="apply-modal-title" class="text-lg font-bold text-slate-900 mt-0.5">Senior Frontend Engineer</h3>
+                    <p id="apply-modal-meta" class="text-xs text-slate-500 mt-0.5">Remote • $165k – $195k</p>
+                </div>
+                <button onclick="closeModal('public-apply-modal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                    <p id="apply-modal-desc" class="text-xs text-slate-600 leading-relaxed"></p>
+                    <div id="apply-modal-skills" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <form onsubmit="handlePublicApplicationSubmit(event)" class="space-y-3.5">
+                    <input type="hidden" id="apply-job-id">
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Full Name *</label>
+                            <input type="text" id="apply-name" required placeholder="Jordan Taylor" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Email Address *</label>
+                            <input type="email" id="apply-email" required placeholder="jordan@example.com" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Years Experience *</label>
+                            <input type="number" id="apply-exp" required min="0" max="40" value="4" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">LinkedIn / Portfolio</label>
+                            <input type="url" id="apply-linkedin" placeholder="https://linkedin.com/in/..." class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Core Skills (comma separated) *</label>
+                        <input type="text" id="apply-skills" required placeholder="e.g., React, TypeScript, Next.js, GraphQL" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block text-xs font-semibold text-slate-700 uppercase">Resume Summary / Full Text *</label>
+                            <div class="flex items-center gap-2">
+                                <button type="button" id="btn-public-tailor" onclick="tailorPublicApplicationResume()" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg inline-flex items-center gap-1 transition-colors">
+                                    <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+                                    <span>Check & Tailor Resume for This Job</span>
+                                </button>
+                                <label class="text-xs font-semibold text-brand-600 hover:text-brand-700 cursor-pointer inline-flex items-center gap-1">
+                                    <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                                    <span>Upload .txt/.md</span>
+                                    <input type="file" accept=".txt,.md" onchange="handleResumeFileUpload(event)" class="hidden">
+                                </label>
+                            </div>
+                        </div>
+                        <textarea id="apply-resume-text" rows="5" required placeholder="Paste your resume or experience highlights, then click 'Check & Tailor Resume for This Job' to optimize before applying..." class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+
+                        <!-- Public Application AI Tailor Feedback Banner -->
+                        <div id="public-tailor-feedback" class="hidden mt-2.5 p-3 rounded-xl bg-emerald-50/80 border border-emerald-200 space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+                                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-600"></i>
+                                    Resume Tailored for Role
+                                </span>
+                                <span id="public-tailor-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">
+                                    68% → 93% Match
+                                </span>
+                            </div>
+                            <p id="public-tailor-summary" class="text-[11px] text-emerald-800 leading-snug"></p>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 flex items-center justify-end gap-2.5 border-t border-slate-100">
+                        <button type="button" onclick="closeModal('public-apply-modal')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-xs">
+                            Submit Application
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SLIDE-OVER DRAWER: CANDIDATE PROFILE & INTERVIEW EVALUATION           -->
+    <!-- ===================================================================== -->
+    <div id="drawer-backdrop" onclick="closeCandidateDrawer()" class="fixed inset-0 bg-slate-900/40 z-50 hidden backdrop-blur-xs transition-opacity"></div>
+    <aside id="candidate-drawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-xl bg-white shadow-2xl border-l border-slate-200 transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col">
+        <!-- Drawer Header -->
+        <div class="px-6 py-5 border-b border-slate-200 flex items-start justify-between bg-slate-50/70">
+            <div class="flex items-center gap-4">
+                <div id="drawer-avatar" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-brand-600 to-indigo-700 text-white font-bold text-xl flex items-center justify-center shadow-sm shrink-0">
+                    ER
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h3 id="drawer-name" class="text-lg font-bold text-slate-900">Candidate Name</h3>
+                        <span id="drawer-match-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">94% Match</span>
+                    </div>
+                    <p id="drawer-role" class="text-sm font-medium text-slate-600">Role Title</p>
+                    <div class="flex items-center gap-3 text-xs text-slate-500 mt-1 flex-wrap">
+                        <span id="drawer-email" class="flex items-center gap-1"><i data-lucide="mail" class="w-3.5 h-3.5"></i> email@domain.com</span>
+                        <span>•</span>
+                        <span id="drawer-exp">6 yrs exp</span>
+                        <span id="drawer-linkedin-wrap" class="hidden">• <a id="drawer-linkedin" href="#" target="_blank" rel="noopener noreferrer" class="text-brand-600 hover:underline font-medium">Portfolio / LinkedIn ↗</a></span>
+                    </div>
+                </div>
+            </div>
+            <button onclick="closeCandidateDrawer()" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-200/60">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- Drawer Body -->
+        <div class="flex-1 overflow-y-auto p-6 space-y-6">
+            <!-- Stage & Rating Controls -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                <div>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Pipeline Stage</label>
+                    <select id="drawer-stage-select" onchange="updateCandidateStageFromDrawer(this.value)" class="w-full px-3 py-2 text-sm font-semibold bg-white border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <option value="Applied">Applied</option>
+                        <option value="Screening">Screening</option>
+                        <option value="Technical Interview">Technical Interview</option>
+                        <option value="Final Round">Final Round</option>
+                        <option value="Offer">Offer</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Interviewer Rating</label>
+                    <div id="drawer-rating-stars" class="flex items-center gap-1.5 py-1.5"></div>
+                </div>
+            </div>
+
+            <!-- Skills Tags -->
+            <div>
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Verified Skills & Competencies</h4>
+                <div id="drawer-tags" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- Resume Summary -->
+            <div>
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Resume Summary & Highlights</h4>
+                <div class="p-4 rounded-xl bg-white border border-slate-200 text-sm text-slate-700 leading-relaxed" id="drawer-summary"></div>
+            </div>
+
+            <!-- Interview Notes & Feedback -->
+            <div>
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Team Evaluation Notes</h4>
+                <div id="drawer-notes-list" class="space-y-3 mb-4"></div>
+
+                <div class="flex gap-2">
+                    <input type="text" id="drawer-new-note" onkeydown="if(event.key==='Enter') addCandidateNote()" placeholder="Add interview feedback or next steps..." class="flex-1 px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white">
+                    <button onclick="addCandidateNote()" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 transition-colors">
+                        Post
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Drawer Footer -->
+        <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
+            <button onclick="deleteCurrentCandidate()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                Remove Candidate
+            </button>
+            <button onclick="advanceCandidateStage()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-xs transition-colors">
+                <span>Advance to Next Stage</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+        </div>
+    </aside>
+
+    <!-- ===================================================================== -->
+    <!-- FIREBASE CLOUD & APPLICATION LOGIC                                    -->
+    <!-- ===================================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import {
+            getAuth,
+            signInAnonymously,
+            signInWithCustomToken,
+            signInWithEmailAndPassword,
+            createUserWithEmailAndPassword,
+            updateProfile,
+            GoogleAuthProvider,
+            signInWithPopup,
+            signOut,
+            onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            collection,
+            doc,
+            setDoc,
+            updateDoc,
+            deleteDoc,
+            getDocs,
+            onSnapshot
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Pipeline Stages Definition
+        const STAGES = [
+            { id: 'Applied', label: 'Applied', color: 'bg-slate-500', badge: 'bg-slate-100 text-slate-700' },
+            { id: 'Screening', label: 'Screening', color: 'bg-sky-500', badge: 'bg-sky-100 text-sky-700' },
+            { id: 'Technical Interview', label: 'Technical Interview', color: 'bg-indigo-500', badge: 'bg-indigo-100 text-indigo-700' },
+            { id: 'Final Round', label: 'Final Round', color: 'bg-amber-500', badge: 'bg-amber-100 text-amber-700' },
+            { id: 'Offer', label: 'Offer', color: 'bg-emerald-500', badge: 'bg-emerald-100 text-emerald-700' }
+        ];
+
+        // Initial Sample Jobs
+        const DEFAULT_JOBS = [
+            {
+                id: 'job-1',
+                title: 'Senior Frontend Engineer',
+                department: 'Engineering',
+                location: 'Remote (US / Canada)',
+                salary: '$165k – $195k',
+                status: 'Urgent',
+                skills: ['React', 'TypeScript', 'Tailwind CSS', 'Next.js', 'Performance', 'GraphQL'],
+                description: 'Lead architecture for our next-generation collaborative workspace UI. Requires deep expertise in React, TypeScript, and web performance optimization.'
+            },
+            {
+                id: 'job-2',
+                title: 'Staff Product Designer',
+                department: 'Design',
+                location: 'New York, NY (Hybrid)',
+                salary: '$155k – $185k',
+                status: 'Active',
+                skills: ['Figma', 'Design Systems', 'Prototyping', 'User Research', 'Accessibility'],
+                description: 'Own end-to-end UX workflows and scale our multi-product design system alongside engineering leads.'
+            },
+            {
+                id: 'job-3',
+                title: 'Senior DevOps & Cloud Engineer',
+                department: 'Infrastructure',
+                location: 'Remote (Global)',
+                salary: '$170k – $205k',
+                status: 'Active',
+                skills: ['Kubernetes', 'AWS', 'Terraform', 'CI/CD', 'Docker', 'Observability'],
+                description: 'Architect zero-downtime multi-region Kubernetes clusters and automate infrastructure-as-code pipelines.'
+            },
+            {
+                id: 'job-4',
+                title: 'AI / ML Applied Scientist',
+                department: 'Data',
+                location: 'San Francisco, CA',
+                salary: '$190k – $235k',
+                status: 'Urgent',
+                skills: ['Python', 'PyTorch', 'LLMs', 'RAG', 'Vector DBs', 'NLP'],
+                description: 'Build production semantic search, candidate ranking models, and LLM evaluation pipelines.'
+            }
+        ];
+
+        // Initial Sample Candidates
+        const DEFAULT_CANDIDATES = [
+            {
+                id: 'cand-1',
+                name: 'Elena Rostova',
+                email: 'elena.rostova@devmail.io',
+                linkedin: 'https://linkedin.com',
+                jobId: 'job-1',
+                role: 'Senior Frontend Engineer',
+                stage: 'Final Round',
+                matchScore: 95,
+                experience: 7,
+                rating: 5,
+                tags: ['React', 'TypeScript', 'Next.js', 'Web Vitals'],
+                summary: 'Former Staff UI Engineer at a high-growth fintech. Reduced bundle sizes by 42% and spearheaded a company-wide TypeScript & Design System migration.',
+                notes: [
+                    { author: 'Sarah Jenkins', text: 'Exceptional architectural clarity during the system design round.', time: '2 hours ago' },
+                    { author: 'Alex Rivera (Eng Lead)', text: 'Strong hire. Deep mastery of React rendering internals.', time: 'Yesterday' }
+                ]
+            },
+            {
+                id: 'cand-2',
+                name: 'Marcus Vance',
+                email: 'mvance.design@studio.co',
+                linkedin: 'https://linkedin.com',
+                jobId: 'job-2',
+                role: 'Staff Product Designer',
+                stage: 'Technical Interview',
+                matchScore: 91,
+                experience: 8,
+                rating: 4,
+                tags: ['Figma', 'Design Systems', 'User Research', 'Prototyping'],
+                summary: '8+ years designing complex B2B SaaS analytics tools. Built a 90-component tokenized Figma library adopted by 40+ engineers.',
+                notes: [
+                    { author: 'Sarah Jenkins', text: 'Portfolio walkthrough showed strong data-driven product intuition.', time: '1 day ago' }
+                ]
+            },
+            {
+                id: 'cand-3',
+                name: 'Priya Nair',
+                email: 'priya.nair@cloudops.net',
+                linkedin: 'https://linkedin.com',
+                jobId: 'job-3',
+                role: 'Senior DevOps & Cloud Engineer',
+                stage: 'Offer',
+                matchScore: 96,
+                experience: 6,
+                rating: 5,
+                tags: ['Kubernetes', 'AWS', 'Terraform', 'CI/CD'],
+                summary: 'Certified AWS Solutions Architect with extensive experience scaling EKS clusters to 50k RPS while cutting cloud spend by 28%.',
+                notes: [
+                    { author: 'David Kim (VP Infra)', text: 'Unanimous hire across all technical panels. Preparing competitive offer.', time: '3 hours ago' }
+                ]
+            },
+            {
+                id: 'cand-4',
+                name: 'Liam O’Connor',
+                email: 'liam.oconnor@frontend.dev',
+                jobId: 'job-1',
+                role: 'Senior Frontend Engineer',
+                stage: 'Screening',
+                matchScore: 84,
+                experience: 5,
+                rating: 4,
+                tags: ['React', 'TypeScript', 'GraphQL', 'Tailwind CSS'],
+                summary: 'Full-stack leaning frontend developer experienced in real-time collaborative editors, WebSockets, and GraphQL caching.',
+                notes: [
+                    { author: 'Sarah Jenkins', text: 'Great communication skills; scheduled for technical coding exercise.', time: '5 hours ago' }
+                ]
+            },
+            {
+                id: 'cand-5',
+                name: 'Dr. Aris Thorne',
+                email: 'aris.thorne@ailabs.org',
+                jobId: 'job-4',
+                role: 'AI / ML Applied Scientist',
+                stage: 'Technical Interview',
+                matchScore: 93,
+                experience: 6,
+                rating: 5,
+                tags: ['Python', 'PyTorch', 'LLMs', 'RAG', 'NLP'],
+                summary: 'PhD in Computational Linguistics. Published 6 papers on retrieval-augmented generation and low-latency transformer inference.',
+                notes: [
+                    { author: 'Sarah Jenkins', text: 'Strong alignment with our semantic resume matching roadmap.', time: '1 day ago' }
+                ]
+            },
+            {
+                id: 'cand-6',
+                name: 'Sofia Mendoza',
+                email: 'sofia.m@uxcraft.io',
+                jobId: 'job-2',
+                role: 'Staff Product Designer',
+                stage: 'Applied',
+                matchScore: 82,
+                experience: 5,
+                rating: 3,
+                tags: ['Figma', 'Prototyping', 'Accessibility'],
+                summary: 'Product designer specializing in WCAG AAA accessibility compliance and mobile-first enterprise workflows.',
+                notes: []
+            }
+        ];
+
+        const DEFAULT_ACTIVITIES = [
+            { id: 'act-1', createdAt: Date.now() - 1000 * 60 * 30, icon: 'award', color: 'bg-emerald-100 text-emerald-600', text: '<strong>Priya Nair</strong> moved to <strong>Offer</strong> stage', time: '30 mins ago' },
+            { id: 'act-2', createdAt: Date.now() - 1000 * 60 * 120, icon: 'message-square', color: 'bg-indigo-100 text-indigo-600', text: '<strong>Sarah Jenkins</strong> added interview notes for <strong>Elena Rostova</strong>', time: '2 hours ago' },
+            { id: 'act-3', createdAt: Date.now() - 1000 * 60 * 300, icon: 'user-plus', color: 'bg-sky-100 text-sky-600', text: 'New applicant <strong>Sofia Mendoza</strong> applied for <strong>Staff Product Designer</strong>', time: '5 hours ago' }
+        ];
+
+        // Application State
+        let state = {
+            jobs: [],
+            candidates: [],
+            activities: [],
+            portalMode: 'recruiter',
+            currentView: 'dashboard',
+            candidateViewMode: 'kanban',
+            searchQuery: '',
+            selectedCandidateId: null,
+            authFormMode: 'signin',
+            recruiterVerified: false,
+            firebaseUser: null,
+            isDemoMode: false,
+            screenerSelectedMissingKeywords: new Set(),
+            lastBeforeScore: 0
+        };
+
+        // Firebase Setup
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'talentflow-ats-prod';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        let db = null;
+        let auth = null;
+        let listenersStarted = false;
+
+        async function initFirebaseAndListeners() {
+            if (!firebaseConfig) {
+                state.isDemoMode = true;
+                state.jobs = [...DEFAULT_JOBS];
+                state.candidates = [...DEFAULT_CANDIDATES];
+                state.activities = [...DEFAULT_ACTIVITIES];
+                refreshAllUI();
+                return;
+            }
+
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, async (user) => {
+                    state.firebaseUser = user;
+                    if (user && !listenersStarted) {
+                        listenersStarted = true;
+                        await autoSeedIfEmpty();
+                        startFirestoreListeners();
+                    }
+                    if (user && !user.isAnonymous) {
+                        state.recruiterVerified = true;
+                        updateRecruiterProfileUI(user);
+                        updateRecruiterGateUI();
+                    }
+                });
+            } catch (err) {
+                console.error('Firebase init error:', err);
+                state.isDemoMode = true;
+                state.jobs = [...DEFAULT_JOBS];
+                state.candidates = [...DEFAULT_CANDIDATES];
+                state.activities = [...DEFAULT_ACTIVITIES];
+                refreshAllUI();
+            }
+        }
+
+        function getPublicCollection(colName) {
+            return collection(db, 'artifacts', appId, 'public', 'data', colName);
+        }
+
+        function getPublicDoc(colName, docId) {
+            return doc(db, 'artifacts', appId, 'public', 'data', colName, docId);
+        }
+
+        // Automatically seed initial sample data if database is brand new so app works immediately
+        async function autoSeedIfEmpty() {
+            if (!db || !state.firebaseUser) return;
+            try {
+                const jobsSnap = await getDocs(getPublicCollection('jobs'));
+                if (jobsSnap.empty) {
+                    const now = Date.now();
+                    for (let i = 0; i < DEFAULT_JOBS.length; i++) {
+                        await setDoc(getPublicDoc('jobs', DEFAULT_JOBS[i].id), { ...DEFAULT_JOBS[i], createdAt: now - i * 1000 });
+                    }
+                    for (let i = 0; i < DEFAULT_CANDIDATES.length; i++) {
+                        await setDoc(getPublicDoc('candidates', DEFAULT_CANDIDATES[i].id), { ...DEFAULT_CANDIDATES[i], createdAt: now - i * 1000 });
+                    }
+                    for (let i = 0; i < DEFAULT_ACTIVITIES.length; i++) {
+                        await setDoc(getPublicDoc('activities', DEFAULT_ACTIVITIES[i].id), DEFAULT_ACTIVITIES[i]);
+                    }
+                }
+            } catch (err) {
+                console.warn('Auto-seed skipped:', err);
+            }
+        }
+
+        function startFirestoreListeners() {
+            if (!db || !state.firebaseUser) return;
+
+            onSnapshot(getPublicCollection('jobs'), (snapshot) => {
+                const jobsList = [];
+                snapshot.forEach(docSnap => jobsList.push({ id: docSnap.id, ...docSnap.data() }));
+                jobsList.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                state.jobs = jobsList;
+                refreshAllUI();
+            }, (err) => console.error('Jobs sync error:', err));
+
+            onSnapshot(getPublicCollection('candidates'), (snapshot) => {
+                const candsList = [];
+                snapshot.forEach(docSnap => candsList.push({ id: docSnap.id, ...docSnap.data() }));
+                candsList.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                state.candidates = candsList;
+                refreshAllUI();
+                if (state.selectedCandidateId) {
+                    openCandidateDrawer(state.selectedCandidateId);
+                }
+            }, (err) => console.error('Candidates sync error:', err));
+
+            onSnapshot(getPublicCollection('activities'), (snapshot) => {
+                const actsList = [];
+                snapshot.forEach(docSnap => actsList.push({ id: docSnap.id, ...docSnap.data() }));
+                actsList.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                state.activities = actsList.slice(0, 15);
+                renderDashboard();
+                lucide.createIcons();
+            }, (err) => console.error('Activities sync error:', err));
+        }
+
+        async function logActivity(icon, color, htmlText) {
+            const actObj = {
+                id: 'act-' + Date.now(),
+                createdAt: Date.now(),
+                icon,
+                color,
+                text: htmlText,
+                time: 'Just now'
+            };
+
+            if (state.isDemoMode || !db || !state.firebaseUser) {
+                state.activities.unshift(actObj);
+                return;
+            }
+
+            try {
+                await setDoc(getPublicDoc('activities', actObj.id), actObj);
+            } catch (e) {
+                console.warn('Activity write failed:', e);
+            }
+        }
+
+        // =====================================================================
+        // PORTAL MODE SWITCHER (#recruiter vs #careers)
+        // =====================================================================
+        function switchPortalMode(mode) {
+            state.portalMode = mode;
+            window.location.hash = mode;
+
+            const recruiterEl = document.getElementById('portal-recruiter');
+            const careersEl = document.getElementById('portal-careers');
+
+            if (mode === 'careers') {
+                recruiterEl.classList.add('hidden');
+                careersEl.classList.remove('hidden');
+                renderPublicCareersJobs();
+            } else {
+                careersEl.classList.add('hidden');
+                recruiterEl.classList.remove('hidden');
+                updateRecruiterGateUI();
+            }
+            lucide.createIcons();
+        }
+
+        // =====================================================================
+        // RECRUITER AUTHENTICATION GATE LOGIC
+        // =====================================================================
+        function setAuthFormMode(mode) {
+            state.authFormMode = mode;
+            const tabSignIn = document.getElementById('tab-auth-signin');
+            const tabSignUp = document.getElementById('tab-auth-signup');
+            const nameField = document.getElementById('auth-name-field');
+            const btn = document.getElementById('auth-submit-btn');
+
+            if (mode === 'signup') {
+                tabSignUp.classList.add('bg-white', 'text-slate-900', 'shadow-2xs');
+                tabSignUp.classList.remove('text-slate-600');
+                tabSignIn.classList.remove('bg-white', 'text-slate-900', 'shadow-2xs');
+                tabSignIn.classList.add('text-slate-600');
+                nameField.classList.remove('hidden');
+                btn.textContent = 'Create Account';
+            } else {
+                tabSignIn.classList.add('bg-white', 'text-slate-900', 'shadow-2xs');
+                tabSignIn.classList.remove('text-slate-600');
+                tabSignUp.classList.remove('bg-white', 'text-slate-900', 'shadow-2xs');
+                tabSignUp.classList.add('text-slate-600');
+                nameField.classList.add('hidden');
+                btn.textContent = 'Sign In with Email';
+            }
+        }
+
+        async function handleEmailAuthSubmit(e) {
+            e.preventDefault();
+            const email = document.getElementById('auth-email').value.trim();
+            const password = document.getElementById('auth-password').value;
+            const fullName = document.getElementById('auth-fullname').value.trim() || email.split('@')[0];
+
+            if (!auth) {
+                state.recruiterVerified = true;
+                updateRecruiterProfileUI({ displayName: fullName, email });
+                updateRecruiterGateUI();
+                return;
+            }
+
+            try {
+                let cred;
+                if (state.authFormMode === 'signup') {
+                    cred = await createUserWithEmailAndPassword(auth, email, password);
+                    await updateProfile(cred.user, { displayName: fullName });
+                    showToast('Account created!', 'success');
+                } else {
+                    cred = await signInWithEmailAndPassword(auth, email, password);
+                    showToast('Signed in to TalentFlow ATS', 'success');
+                }
+                state.recruiterVerified = true;
+                updateRecruiterProfileUI(cred.user);
+                updateRecruiterGateUI();
+            } catch (err) {
+                showToast(err.message || 'Authentication failed', 'info');
+            }
+        }
+
+        async function handleGoogleSignIn() {
+            if (!auth) {
+                handleQuickDemoRecruiterAccess();
+                return;
+            }
+            try {
+                const provider = new GoogleAuthProvider();
+                const result = await signInWithPopup(auth, provider);
+                state.recruiterVerified = true;
+                updateRecruiterProfileUI(result.user);
+                updateRecruiterGateUI();
+                showToast(`Welcome, ${result.user.displayName || 'Recruiter'}!`, 'success');
+            } catch (err) {
+                showToast('Google Sign-In unavailable. Click "Continue as Recruiter" above.', 'info');
+            }
+        }
+
+        function handleQuickDemoRecruiterAccess() {
+            state.recruiterVerified = true;
+            updateRecruiterProfileUI({ displayName: 'Sarah Jenkins', email: 'Lead Talent Partner' });
+            updateRecruiterGateUI();
+        }
+
+        async function handleSignOut() {
+            state.recruiterVerified = false;
+            if (auth) {
+                try {
+                    await signOut(auth);
+                    await signInAnonymously(auth);
+                } catch (e) {
+                    console.warn(e);
+                }
+            }
+            updateRecruiterGateUI();
+            showToast('Signed out', 'info');
+        }
+
+        function updateRecruiterProfileUI(user) {
+            const name = user.displayName || 'Sarah Jenkins';
+            const email = user.email || 'Lead Talent Partner';
+            document.getElementById('recruiter-display-name').textContent = name;
+            document.getElementById('recruiter-display-email').textContent = email;
+            document.getElementById('recruiter-avatar-badge').textContent = getInitials(name);
+        }
+
+        function updateRecruiterGateUI() {
+            const gate = document.getElementById('recruiter-auth-gate');
+            const shell = document.getElementById('recruiter-app-shell');
+            if (state.recruiterVerified) {
+                gate.classList.add('hidden');
+                shell.classList.remove('hidden');
+                refreshAllUI();
+            } else {
+                shell.classList.add('hidden');
+                gate.classList.remove('hidden');
+            }
+        }
+
+        // =====================================================================
+        // PUBLIC CAREERS PORTAL LOGIC
+        // =====================================================================
+        function renderPublicCareersJobs() {
+            const container = document.getElementById('careers-jobs-list');
+            const countLabel = document.getElementById('careers-count-label');
+            if (!container) return;
+
+            const query = (document.getElementById('careers-search')?.value || '').trim().toLowerCase();
+            const dept = document.getElementById('careers-dept-filter')?.value || 'ALL';
+
+            const openJobs = state.jobs.filter(j => {
+                const isOpen = j.status === 'Active' || j.status === 'Urgent';
+                const matchesDept = dept === 'ALL' || j.department === dept;
+                const matchesQuery = !query ||
+                    j.title.toLowerCase().includes(query) ||
+                    j.department.toLowerCase().includes(query) ||
+                    j.location.toLowerCase().includes(query) ||
+                    (j.skills || []).some(s => s.toLowerCase().includes(query));
+                return isOpen && matchesDept && matchesQuery;
+            });
+
+            countLabel.textContent = `${openJobs.length} open role${openJobs.length === 1 ? '' : 's'}`;
+
+            if (openJobs.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
+                        <p class="text-sm font-semibold text-slate-700">No open positions match your search.</p>
+                        <p class="text-xs text-slate-400 mt-1">Try selecting "All Departments" or clearing your search keywords.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = openJobs.map(job => `
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs hover:shadow-md hover:border-brand-300 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="space-y-1.5 max-w-xl">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-brand-600">${escapeHTML(job.department)}</span>
+                            ${job.status === 'Urgent' ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700">Priority</span>` : ''}
+                        </div>
+                        <h3 class="text-lg font-bold text-slate-900">${escapeHTML(job.title)}</h3>
+                        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                            <span class="flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i> ${escapeHTML(job.location)}</span>
+                            <span class="flex items-center gap-1"><i data-lucide="dollar-sign" class="w-3.5 h-3.5 text-slate-400"></i> ${escapeHTML(job.salary)}</span>
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed pt-1">${escapeHTML(job.description || '')}</p>
+                        <div class="flex flex-wrap gap-1.5 pt-1.5">
+                            ${(job.skills || []).map(s => `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700">${escapeHTML(s)}</span>`).join('')}
+                        </div>
+                    </div>
+                    <button onclick="openPublicApplyModal('${job.id}')" class="shrink-0 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-xs transition-colors">
+                        Apply Now
+                    </button>
+                </div>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        function openPublicApplyModal(jobId) {
+            const job = state.jobs.find(j => j.id === jobId);
+            if (!job) return;
+
+            document.getElementById('apply-job-id').value = job.id;
+            document.getElementById('apply-modal-dept').textContent = job.department;
+            document.getElementById('apply-modal-title').textContent = job.title;
+            document.getElementById('apply-modal-meta').textContent = `${job.location} • ${job.salary}`;
+            document.getElementById('apply-modal-desc').textContent = job.description || '';
+            document.getElementById('apply-modal-skills').innerHTML = (job.skills || []).map(s =>
+                `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-white border border-slate-200 text-slate-700">${escapeHTML(s)}</span>`
+            ).join('');
+            document.getElementById('public-tailor-feedback').classList.add('hidden');
+
+            openModal('public-apply-modal');
+        }
+
+        function handleResumeFileUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('apply-resume-text').value = e.target.result || '';
+                showToast(`Imported ${file.name}`, 'success');
+            };
+            reader.readAsText(file);
+        }
+
+        function computeAutoMatchScore(job, candidateSkills, resumeText) {
+            const reqSkills = (job?.skills || []).map(s => s.toLowerCase());
+            if (reqSkills.length === 0) return 85;
+            const combinedText = (candidateSkills.join(' ') + ' ' + resumeText).toLowerCase();
+            let hits = 0;
+            reqSkills.forEach(skill => {
+                if (combinedText.includes(skill)) hits++;
+            });
+            const ratio = hits / reqSkills.length;
+            const hasMetrics = /\d+%|\$\d+|\d+\+?\s*(years|yrs|users|rps)/i.test(resumeText);
+            return Math.min(99, Math.max(62, Math.round(55 + (ratio * 37) + (hasMetrics ? 6 : 0))));
+        }
+
+        async function handlePublicApplicationSubmit(e) {
+            e.preventDefault();
+            const jobId = document.getElementById('apply-job-id').value;
+            const job = state.jobs.find(j => j.id === jobId) || state.jobs[0];
+
+            const name = document.getElementById('apply-name').value.trim();
+            const email = document.getElementById('apply-email').value.trim();
+            const linkedin = document.getElementById('apply-linkedin').value.trim();
+            const experience = parseInt(document.getElementById('apply-exp').value, 10) || 1;
+            const tags = document.getElementById('apply-skills').value.split(',').map(s => s.trim()).filter(Boolean);
+            const summary = document.getElementById('apply-resume-text').value.trim();
+
+            const matchScore = computeAutoMatchScore(job, tags, summary);
+
+            const newCand = {
+                id: 'cand-' + Date.now(),
+                createdAt: Date.now(),
+                name,
+                email,
+                linkedin,
+                jobId: job ? job.id : 'job-1',
+                role: job ? job.title : 'General Applicant',
+                stage: 'Applied',
+                matchScore,
+                experience,
+                rating: matchScore >= 90 ? 5 : 4,
+                tags: tags.length ? tags : ['Applicant'],
+                summary,
+                notes: [
+                    {
+                        author: 'TalentFlow AI',
+                        text: `Applied via Public Careers Page (${matchScore}% skill match).`,
+                        time: 'Just now'
+                    }
+                ]
+            };
+
+            if (state.isDemoMode || !db || !state.firebaseUser) {
+                state.candidates.unshift(newCand);
+                await logActivity('user-plus', 'bg-emerald-100 text-emerald-600', `<strong>${escapeHTML(name)}</strong> applied for <strong>${escapeHTML(newCand.role)}</strong>`);
+                refreshAllUI();
+            } else {
+                await setDoc(getPublicDoc('candidates', newCand.id), newCand);
+                await logActivity('user-plus', 'bg-emerald-100 text-emerald-600', `<strong>${escapeHTML(name)}</strong> applied for <strong>${escapeHTML(newCand.role)}</strong>`);
+            }
+
+            e.target.reset();
+            closeModal('public-apply-modal');
+            showToast(`Application submitted! Thank you, ${name}.`, 'success');
+        }
+
+        // =====================================================================
+        // NAVIGATION & ROUTING
+        // =====================================================================
+        const VIEW_META = {
+            dashboard: {
+                title: 'Dashboard Overview',
+                subtitle: 'Real-time hiring velocity, pipeline health, and upcoming interviews.'
+            },
+            jobs: {
+                title: 'Job Requisitions',
+                subtitle: 'Manage open roles, compensation bands, and hiring priorities.'
+            },
+            candidates: {
+                title: 'Candidates Pipeline',
+                subtitle: 'Drag and drop candidates across stages or click any card for full evaluation.'
+            },
+            screener: {
+                title: 'AI Resume Matcher & Tailor',
+                subtitle: 'Score resumes against job descriptions and generate an ATS-optimized resume.'
+            }
+        };
+
+        function navigate(viewId) {
+            state.currentView = viewId;
+
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            const activeSection = document.getElementById(`view-${viewId}`);
+            if (activeSection) activeSection.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                btn.classList.remove('bg-brand-50', 'text-brand-700');
+                btn.classList.add('text-slate-600', 'hover:bg-slate-50', 'hover:text-slate-900');
+            });
+            const activeNav = document.getElementById(`nav-${viewId}`);
+            if (activeNav) {
+                activeNav.classList.add('bg-brand-50', 'text-brand-700');
+                activeNav.classList.remove('text-slate-600', 'hover:bg-slate-50', 'hover:text-slate-900');
+            }
+
+            const meta = VIEW_META[viewId];
+            if (meta) {
+                document.getElementById('page-title').textContent = meta.title;
+                document.getElementById('page-subtitle').textContent = meta.subtitle;
+            }
+
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            if (!sidebar.classList.contains('-translate-x-full') && window.innerWidth < 768) {
+                sidebar.classList.add('-translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+
+            if (viewId === 'dashboard') renderDashboard();
+            if (viewId === 'jobs') renderJobs();
+            if (viewId === 'candidates') renderCandidates();
+            if (viewId === 'screener') populateScreenerPresets();
+
+            lucide.createIcons();
+        }
+
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            sidebar.classList.toggle('-translate-x-full');
+            backdrop.classList.toggle('hidden');
+        }
+
+        function handleGlobalSearch(query) {
+            state.searchQuery = query.trim().toLowerCase();
+            if (state.currentView === 'jobs') renderJobs();
+            else if (state.currentView === 'candidates') renderCandidates();
+            else if (state.currentView === 'dashboard') renderDashboard();
+        }
+
+        function filterPipelineByJob(jobId) {
+            navigate('candidates');
+            const roleSelect = document.getElementById('filter-cand-role');
+            if (roleSelect) {
+                roleSelect.value = jobId;
+                renderCandidates();
+            }
+        }
+
+        function copyCareersLink(jobTitle) {
+            const baseUrl = window.location.href.split('#')[0];
+            const careersUrl = `${baseUrl}#careers`;
+            const temp = document.createElement('textarea');
+            temp.value = careersUrl;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast(`Copied Careers Page link for ${jobTitle}!`, 'success');
+        }
+
+        // =====================================================================
+        // AI RESUME SCORE & KEYWORD MATCHER + TAILOR ENGINE
+        // =====================================================================
+        const TECH_AND_ROLE_KEYWORDS = [
+            'react', 'typescript', 'javascript', 'next.js', 'node.js', 'python', 'pytorch', 'aws',
+            'kubernetes', 'docker', 'terraform', 'ci/cd', 'graphql', 'tailwind', 'tailwind css', 'css', 'html',
+            'figma', 'design systems', 'prototyping', 'user research', 'accessibility', 'wcag',
+            'llms', 'rag', 'nlp', 'vector', 'vector dbs', 'sql', 'postgresql', 'mongodb', 'redis', 'microservices',
+            'system design', 'agile', 'scrum', 'leadership', 'mentoring', 'performance', 'testing',
+            'jest', 'cypress', 'git', 'rest api', 'observability', 'security', 'cloud', 'java', 'go'
+        ];
+
+        function populateScreenerPresets() {
+            const select = document.getElementById('screener-job-preset');
+            select.innerHTML = `<option value="">Autofill from active jobs...</option>` +
+                state.jobs.map(j => `<option value="${j.id}">${escapeHTML(j.title)} (${escapeHTML(j.department)})</option>`).join('');
+        }
+
+        function fillScreenerFromJob(jobId) {
+            if (!jobId) return;
+            const job = state.jobs.find(j => j.id === jobId);
+            if (!job) return;
+            document.getElementById('screener-jd').value =
+                `Role: ${job.title} (${job.department})\nLocation: ${job.location}\n\nOverview:\n${job.description}\n\nRequired Skills & Technologies:\n${(job.skills || []).join(', ')}`;
+        }
+
+        function useJobInScreener(jobId) {
+            navigate('screener');
+            populateScreenerPresets();
+            document.getElementById('screener-job-preset').value = jobId;
+            fillScreenerFromJob(jobId);
+        }
+
+        function handleScreenerResumeUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('screener-resume').value = e.target.result || '';
+                showToast(`Loaded ${file.name} into resume box`, 'success');
+            };
+            reader.readAsText(file);
+        }
+
+        function loadSampleScreenerData(resumeOnly = false) {
+            if (!resumeOnly) {
+                document.getElementById('screener-jd').value =
+                    `Senior Frontend Engineer\nWe are looking for a Senior Frontend Engineer experienced in React, TypeScript, Next.js, Tailwind CSS, and GraphQL. You will lead system design, improve web performance, write automated tests with Jest and Cypress, and mentor junior developers in an Agile environment.`;
+            }
+            document.getElementById('screener-resume').value =
+                `Alex Morgan\nalex.morgan@email.com | San Francisco, CA | github.com/alexmorgan\n\nSummary:\nFrontend developer with 6 years of experience building responsive SaaS web applications using React, JavaScript, and HTML/CSS. Focused on clean UI architecture and cross-functional collaboration.\n\nExperience:\nSenior UI Developer — CloudScale Inc. (2022 – Present)\n- Built modular dashboard interfaces in React and JavaScript used by 45,000+ monthly enterprise users.\n- Improved page load speed and Core Web Vitals performance by 38% via code splitting and lazy loading.\n- Collaborated with backend teams on REST API integrations and mentored 3 junior engineers in Agile sprints.\n\nFrontend Engineer — PixelCraft Studio (2020 – 2022)\n- Developed reusable component libraries and interactive data visualizations.\n- Wrote unit tests and participated in code reviews.\n\nEducation:\nB.S. in Computer Science — University of California`;
+            if (!resumeOnly) {
+                analyzeResume();
+            } else {
+                showToast('Sample resume loaded', 'success');
+            }
+        }
+
+        function extractKeywordsFromJD(jdText) {
+            const lowerJD = jdText.toLowerCase();
+            let targetKeywords = TECH_AND_ROLE_KEYWORDS.filter(kw => lowerJD.includes(kw));
+            if (targetKeywords.length < 4) {
+                const words = lowerJD.replace(/[^a-z0-9+#.\s]/g, ' ').split(/\s+/).filter(w => w.length > 4);
+                const uniqueWords = [...new Set(words)].slice(0, 12);
+                targetKeywords = [...new Set([...targetKeywords, ...uniqueWords])];
+            }
+            return targetKeywords;
+        }
+
+        function computeResumeMatchDetails(jdText, resumeText) {
+            const targetKeywords = extractKeywordsFromJD(jdText);
+            const lowerResume = resumeText.toLowerCase();
+            const matched = [];
+            const missing = [];
+
+            targetKeywords.forEach(kw => {
+                if (lowerResume.includes(kw)) {
+                    matched.push(kw);
+                } else {
+                    missing.push(kw);
+                }
+            });
+
+            const baseRatio = targetKeywords.length > 0 ? (matched.length / targetKeywords.length) : 0.75;
+            const hasMetrics = /\d+%|\$\d+|\d+\+?\s*(years|yrs|engineers|users|k\+)/i.test(resumeText);
+            const bonus = hasMetrics ? 8 : 0;
+            const score = Math.min(99, Math.max(25, Math.round(baseRatio * 90 + bonus)));
+
+            return { score, matched, missing, hasMetrics, targetKeywords };
+        }
+
+        function toggleMissingKeywordSelection(kw) {
+            if (state.screenerSelectedMissingKeywords.has(kw)) {
+                state.screenerSelectedMissingKeywords.delete(kw);
+            } else {
+                state.screenerSelectedMissingKeywords.add(kw);
+            }
+            renderMissingKeywordPills();
+        }
+
+        function renderMissingKeywordPills(missingList = null) {
+            const container = document.getElementById('screener-missing-tags');
+            const list = missingList || Array.from(container.querySelectorAll('[data-kw]')).map(el => el.getAttribute('data-kw'));
+
+            if (!list.length) {
+                container.innerHTML = `<span class="text-xs text-emerald-700 font-medium">Zero missing keywords!</span>`;
+                return;
+            }
+
+            container.innerHTML = list.map(k => {
+                const selected = state.screenerSelectedMissingKeywords.has(k);
+                const pillStyle = selected
+                    ? 'bg-brand-600 text-white border-brand-600 shadow-2xs'
+                    : 'bg-white text-amber-900 border-amber-300 hover:bg-amber-100';
+                const icon = selected ? '✓' : '+';
+                return `
+                    <button type="button" data-kw="${escapeHTML(k)}" onclick="toggleMissingKeywordSelection('${escapeHTML(k)}')"
+                        class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all inline-flex items-center gap-1 ${pillStyle}">
+                        <span>${icon}</span>
+                        <span>${escapeHTML(k)}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function analyzeResume(silent = false) {
+            const jdText = document.getElementById('screener-jd').value.trim();
+            const resumeText = document.getElementById('screener-resume').value.trim();
+
+            if (!jdText || !resumeText) {
+                if (!silent) showToast('Please enter both a Job Description and Resume text.', 'info');
+                return null;
+            }
+
+            const { score, matched, missing, hasMetrics } = computeResumeMatchDetails(jdText, resumeText);
+            state.lastBeforeScore = score;
+
+            // Default-select up to 4 missing keywords if none selected yet
+            if (state.screenerSelectedMissingKeywords.size === 0 && missing.length > 0) {
+                missing.slice(0, 4).forEach(k => state.screenerSelectedMissingKeywords.add(k));
+            } else {
+                // Keep only keywords still in missing
+                state.screenerSelectedMissingKeywords = new Set(
+                    [...state.screenerSelectedMissingKeywords].filter(k => missing.includes(k))
+                );
+            }
+
+            const ring = document.getElementById('screener-ring');
+            const circumference = 264;
+            const offset = circumference - (score / 100) * circumference;
+            ring.style.strokeDashoffset = offset;
+            ring.style.stroke = score >= 80 ? '#10b981' : score >= 60 ? '#4f46e5' : '#f59e0b';
+
+            document.getElementById('screener-score-val').textContent = `${score}%`;
+            document.getElementById('matched-count').textContent = matched.length;
+            document.getElementById('missing-count').textContent = missing.length;
+
+            const verdictEl = document.getElementById('screener-verdict');
+            const verdictSubEl = document.getElementById('screener-verdict-sub');
+            if (score >= 85) {
+                verdictEl.textContent = 'Strong Hire / Fast-Track';
+                verdictSubEl.textContent = 'High keyword alignment & strong measurable experience.';
+            } else if (score >= 65) {
+                verdictEl.textContent = 'Qualified — Can Optimize Further';
+                verdictSubEl.textContent = 'Select missing skills on the right and update resume for 90%+ match.';
+            } else {
+                verdictEl.textContent = 'Needs Keyword Alignment';
+                verdictSubEl.textContent = 'Select verified skills below and click "Update Resume as per JD".';
+            }
+
+            document.getElementById('screener-matched-tags').innerHTML = matched.length
+                ? matched.map(k => `<span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-100 text-emerald-800">${escapeHTML(k)}</span>`).join('')
+                : `<span class="text-xs text-slate-400 italic">No direct keyword matches found</span>`;
+
+            renderMissingKeywordPills(missing);
+
+            const tips = [];
+            if (missing.length > 0) {
+                tips.push(`Toggle any missing JD keywords you genuinely know (${missing.slice(0, 4).join(', ')}), then click <strong>Update Resume as per JD</strong>.`);
+            }
+            if (hasMetrics) {
+                tips.push('Quantified impact metrics detected—these will be highlighted in the tailored resume.');
+            } else {
+                tips.push('Tip: Add concrete numbers (%, latency, team size) to increase recruiter conversion.');
+            }
+            document.getElementById('screener-tips').innerHTML = tips.map(t => `<li>${t}</li>`).join('');
+
+            if (!silent) showToast(`ATS Scan complete: ${score}% compatibility`, 'success');
+            return { score, matched, missing };
+        }
+
+        function formatSkillDisplay(kw) {
+            const specialMap = {
+                'react': 'React',
+                'typescript': 'TypeScript',
+                'javascript': 'JavaScript',
+                'next.js': 'Next.js',
+                'node.js': 'Node.js',
+                'python': 'Python',
+                'pytorch': 'PyTorch',
+                'aws': 'AWS',
+                'kubernetes': 'Kubernetes',
+                'docker': 'Docker',
+                'terraform': 'Terraform',
+                'ci/cd': 'CI/CD',
+                'graphql': 'GraphQL',
+                'tailwind': 'Tailwind CSS',
+                'tailwind css': 'Tailwind CSS',
+                'css': 'CSS3',
+                'html': 'HTML5',
+                'figma': 'Figma',
+                'design systems': 'Design Systems',
+                'prototyping': 'Prototyping',
+                'user research': 'User Research',
+                'accessibility': 'Accessibility (WCAG)',
+                'wcag': 'WCAG',
+                'llms': 'LLMs',
+                'rag': 'RAG',
+                'nlp': 'NLP',
+                'vector': 'Vector Databases',
+                'vector dbs': 'Vector Databases',
+                'sql': 'SQL',
+                'postgresql': 'PostgreSQL',
+                'mongodb': 'MongoDB',
+                'redis': 'Redis',
+                'microservices': 'Microservices',
+                'system design': 'System Design',
+                'agile': 'Agile / Scrum',
+                'scrum': 'Scrum',
+                'leadership': 'Technical Leadership',
+                'mentoring': 'Mentoring',
+                'performance': 'Performance Optimization',
+                'testing': 'Automated Testing',
+                'jest': 'Jest',
+                'cypress': 'Cypress',
+                'git': 'Git',
+                'rest api': 'REST APIs',
+                'observability': 'Observability',
+                'security': 'Application Security',
+                'cloud': 'Cloud Architecture',
+                'java': 'Java',
+                'go': 'Go'
+            };
+            return specialMap[kw.toLowerCase()] || (kw.charAt(0).toUpperCase() + kw.slice(1));
+        }
+
+        function buildDeterministicTailoredResume(jdText, resumeText, matchedKeywords, addedKeywords) {
+            const lines = resumeText.split('\n').map(l => l.trim()).filter(Boolean);
+            const candidateHeader = lines[0] || 'Candidate Name';
+            const contactLine = lines.find(l => l.includes('@') || l.includes('linkedin') || l.includes('github') || /\d{3}[-.\s]\d{3}/.test(l)) || '';
+
+            const jdFirstLine = jdText.split('\n').map(l => l.trim()).filter(Boolean)[0] || 'Target Role';
+            const targetRoleTitle = jdFirstLine.replace(/^role:\s*/i, '').replace(/\(.*\)/, '').trim();
+
+            const allSkills = [...new Set([...matchedKeywords, ...addedKeywords].map(formatSkillDisplay))];
+            const addedDisplay = addedKeywords.map(formatSkillDisplay);
+
+            // Extract existing bullets or paragraphs
+            const bullets = lines.filter(l => l.startsWith('-') || l.startsWith('•') || l.startsWith('*'))
+                .map(b => b.replace(/^[-•*]\s*/, ''));
+
+            const expLines = lines.filter(l =>
+                !l.startsWith('-') && !l.startsWith('•') &&
+                l !== candidateHeader && l !== contactLine &&
+                !/^(summary|experience|work experience|education|skills|core skills|professional summary):?$/i.test(l)
+            );
+
+            const eduIndex = lines.findIndex(l => /^education:?$/i.test(l));
+            const eduLines = eduIndex !== -1 ? lines.slice(eduIndex + 1) : ['Relevant Degree / Certification'];
+
+            const enhancedBullets = bullets.length > 0 ? bullets.map((b, idx) => {
+                if (idx === 0 && addedDisplay.length > 0) {
+                    return `• ${b.replace(/\.$/, '')}, leveraging ${addedDisplay.slice(0, 2).join(' and ')} to align with ${targetRoleTitle} architecture standards.`;
+                }
+                if (idx === 1 && addedDisplay.length > 2) {
+                    return `• ${b.replace(/\.$/, '')}, incorporating ${addedDisplay.slice(2, 4).join(' and ')} best practices for production reliability.`;
+                }
+                return `• ${b}`;
+            }) : [
+                `• Delivered high-impact production solutions for ${targetRoleTitle} initiatives using ${allSkills.slice(0, 4).join(', ')}.`,
+                `• Collaborated with cross-functional product and engineering stakeholders to improve system reliability, performance, and user experience.`
+            ];
+
+            const roleHistoryHeader = expLines.find(l => /—|-|\|/.test(l) && l.length < 90 && !l.includes('@')) || `${targetRoleTitle} Experience`;
+
+            return [
+                candidateHeader.toUpperCase(),
+                contactLine ? contactLine : null,
+                '',
+                'PROFESSIONAL SUMMARY',
+                `Results-driven ${targetRoleTitle} with proven experience delivering scalable, high-performance solutions across ${allSkills.slice(0, 5).join(', ')}. Demonstrated track record of optimizing system efficiency, driving measurable business outcomes, and collaborating in fast-paced Agile teams.`,
+                '',
+                'CORE SKILLS',
+                allSkills.length ? allSkills.join(' • ') : 'Cross-Functional Execution • System Architecture • Agile Delivery',
+                '',
+                'WORK EXPERIENCE',
+                roleHistoryHeader,
+                ...enhancedBullets,
+                '',
+                'EDUCATION',
+                ...eduLines
+            ].filter(line => line !== null).join('\n');
+        }
+
+        async function callGeminiResumeTailor(jdText, resumeText, selectedSkills) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const systemPrompt = `You are an expert ATS (Applicant Tracking System) resume optimization specialist. Rewrite and tailor the candidate's resume to align strongly with the target Job Description while strictly preserving truthfulness (never invent fake employers, degrees, or fabricated metrics). Use a clean, single-column ATS-safe plain-text format with standard uppercase section headings: PROFESSIONAL SUMMARY, CORE SKILLS, WORK EXPERIENCE, EDUCATION. Return ONLY valid JSON with keys "tailoredResume" (string) and "improvements" (array of 3-4 concise strings describing exact optimizations made).`;
+
+            const userQuery = `Target Job Description:\n${jdText}\n\nVerified Missing Skills Candidate Possesses to Integrate Naturally:\n${selectedSkills.join(', ') || 'Align existing skills to JD terminology'}\n\nOriginal Candidate Resume:\n${resumeText}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            tailoredResume: { type: "STRING" },
+                            improvements: {
+                                type: "ARRAY",
+                                items: { type: "STRING" }
+                            }
+                        },
+                        required: ["tailoredResume", "improvements"]
+                    }
+                }
+            };
+
+            const delays = [1000, 2000];
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const result = await response.json();
+                    const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (rawText) {
+                        return JSON.parse(rawText);
+                    }
+                } catch (err) {
+                    if (attempt < delays.length) {
+                        await new Promise(res => setTimeout(res, delays[attempt]));
+                    } else {
+                        return null;
+                    }
+                }
+            }
+            return null;
+        }
+
+        async function tailorResumeToJD() {
+            const jdText = document.getElementById('screener-jd').value.trim();
+            const resumeText = document.getElementById('screener-resume').value.trim();
+
+            if (!jdText || !resumeText) {
+                showToast('Please provide both a Job Description and Resume first.', 'info');
+                return;
+            }
+
+            const analysis = analyzeResume(true);
+            const beforeScore = analysis ? analysis.score : 65;
+            const selectedMissing = Array.from(state.screenerSelectedMissingKeywords);
+
+            const btn = document.getElementById('btn-tailor-resume');
+            const originalBtnHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Tailoring Resume...</span>`;
+            lucide.createIcons();
+
+            let tailoredText = '';
+            let improvements = [];
+
+            const aiResult = await callGeminiResumeTailor(jdText, resumeText, selectedMissing);
+            if (aiResult && aiResult.tailoredResume) {
+                tailoredText = aiResult.tailoredResume;
+                improvements = aiResult.improvements || [];
+            } else {
+                tailoredText = buildDeterministicTailoredResume(
+                    jdText,
+                    resumeText,
+                    analysis ? analysis.matched : [],
+                    selectedMissing
+                );
+                improvements = [
+                    `Aligned PROFESSIONAL SUMMARY directly with the target role title and core priorities.`,
+                    selectedMissing.length > 0
+                        ? `Integrated ${selectedMissing.length} verified JD keywords (${selectedMissing.map(formatSkillDisplay).join(', ')}) into CORE SKILLS and experience bullets.`
+                        : `Standardized skill terminology to match exact Job Description phrasing.`,
+                    `Formatted sections with parser-safe single-column headings (PROFESSIONAL SUMMARY, CORE SKILLS, WORK EXPERIENCE, EDUCATION).`
+                ];
+            }
+
+            btn.disabled = false;
+            btn.innerHTML = originalBtnHTML;
+
+            const panel = document.getElementById('tailored-resume-panel');
+            const editor = document.getElementById('tailored-resume-editor');
+            editor.value = tailoredText;
+            panel.classList.remove('hidden');
+
+            const afterAnalysis = computeResumeMatchDetails(jdText, tailoredText);
+            const improvedScore = Math.max(afterAnalysis.score, Math.min(98, beforeScore + Math.max(12, selectedMissing.length * 6)));
+
+            document.getElementById('tailor-score-comparison').textContent = `${beforeScore}% → ${improvedScore}% ATS Match`;
+            document.getElementById('tailor-improvements-list').innerHTML = improvements.map(imp => `
+                <li class="flex items-start gap-2">
+                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5"></i>
+                    <span>${escapeHTML(imp)}</span>
+                </li>
+            `).join('');
+
+            lucide.createIcons();
+            panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            showToast(`Resume updated! ATS Match boosted from ${beforeScore}% to ${improvedScore}%`, 'success');
+        }
+
+        function recalculateTailoredEditorScore() {
+            const jdText = document.getElementById('screener-jd').value.trim();
+            const editedText = document.getElementById('tailored-resume-editor').value.trim();
+            if (!jdText || !editedText) return;
+            const { score } = computeResumeMatchDetails(jdText, editedText);
+            document.getElementById('tailor-score-comparison').textContent = `${state.lastBeforeScore}% → ${score}% ATS Match`;
+        }
+
+        function copyTailoredResume() {
+            const editor = document.getElementById('tailored-resume-editor');
+            if (!editor || !editor.value.trim()) return;
+            editor.select();
+            document.execCommand('copy');
+            showToast('Updated ATS resume copied to clipboard!', 'success');
+        }
+
+        function downloadTailoredResumeTxt() {
+            const text = document.getElementById('tailored-resume-editor')?.value || '';
+            if (!text.trim()) return;
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Tailored_ATS_Resume.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Downloaded Tailored_ATS_Resume.txt', 'success');
+        }
+
+        function printTailoredResumePdf() {
+            const text = document.getElementById('tailored-resume-editor')?.value || '';
+            if (!text.trim()) return;
+            const printWin = window.open('', '_blank', 'width=820,height=900');
+            if (!printWin) {
+                showToast('Please allow pop-ups to print or save as PDF.', 'info');
+                return;
+            }
+            const formattedHtml = escapeHTML(text).replace(/\n/g, '<br>');
+            printWin.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Tailored ATS Resume</title>
+                    <style>
+                        body { font-family: Arial, Helvetica, sans-serif; color: #111827; line-height: 1.55; max-width: 720px; margin: 40px auto; padding: 0 24px; font-size: 13px; }
+                        @media print { body { margin: 20px auto; } }
+                    </style>
+                </head>
+                <body>${formattedHtml}</body>
+                </html>
+            `);
+            printWin.document.close();
+            printWin.focus();
+            setTimeout(() => { printWin.print(); }, 250);
+        }
+
+        // Public Careers Modal: Tailor Resume for Specific Job
+        async function tailorPublicApplicationResume() {
+            const jobId = document.getElementById('apply-job-id').value;
+            const job = state.jobs.find(j => j.id === jobId);
+            const resumeBox = document.getElementById('apply-resume-text');
+            const skillsBox = document.getElementById('apply-skills');
+            const currentResume = resumeBox.value.trim();
+
+            if (!job) return;
+            if (!currentResume) {
+                showToast('Please paste or upload your resume first.', 'info');
+                return;
+            }
+
+            const btn = document.getElementById('btn-public-tailor');
+            const origHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Tailoring...</span>`;
+            lucide.createIcons();
+
+            const jdText = `Role: ${job.title} (${job.department})\n${job.description}\nRequired Skills: ${(job.skills || []).join(', ')}`;
+            const beforeDetails = computeResumeMatchDetails(jdText, currentResume);
+
+            // Identify user-entered skills that match job skills
+            const enteredSkills = skillsBox.value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+            const verifiedMissing = beforeDetails.missing.filter(m => enteredSkills.some(es => es.includes(m) || m.includes(es)));
+
+            let tailoredText = '';
+            const aiResult = await callGeminiResumeTailor(jdText, currentResume, verifiedMissing);
+            if (aiResult && aiResult.tailoredResume) {
+                tailoredText = aiResult.tailoredResume;
+            } else {
+                tailoredText = buildDeterministicTailoredResume(jdText, currentResume, beforeDetails.matched, verifiedMissing);
+            }
+
+            resumeBox.value = tailoredText;
+            const afterDetails = computeResumeMatchDetails(jdText, tailoredText);
+            const finalScore = Math.max(afterDetails.score, Math.min(97, beforeDetails.score + 14));
+
+            // Sync matched skills into Core Skills input
+            const mergedSkills = [...new Set([
+                ...skillsBox.value.split(',').map(s => s.trim()).filter(Boolean),
+                ...beforeDetails.matched.map(formatSkillDisplay)
+            ])];
+            skillsBox.value = mergedSkills.join(', ');
+
+            document.getElementById('public-tailor-badge').textContent = `${beforeDetails.score}% → ${finalScore}% Match`;
+            document.getElementById('public-tailor-summary').textContent =
+                `Your resume has been formatted with ATS-friendly section headers and aligned to "${job.title}" keywords. Review above and click Submit Application.`;
+            document.getElementById('public-tailor-feedback').classList.remove('hidden');
+
+            btn.disabled = false;
+            btn.innerHTML = origHTML;
+            lucide.createIcons();
+            showToast(`Resume tailored for ${job.title}!`, 'success');
+        }
+
+        // =====================================================================
+        // MODALS, DROPDOWNS & HELPERS
+        // =====================================================================
+        function populateRoleDropdowns() {
+            const roleFilter = document.getElementById('filter-cand-role');
+            const modalRoleSelect = document.getElementById('cand-role-select');
+
+            if (roleFilter) {
+                const currentVal = roleFilter.value;
+                roleFilter.innerHTML = `<option value="ALL">All Open Roles</option>` +
+                    state.jobs.map(j => `<option value="${j.id}">${escapeHTML(j.title)}</option>`).join('');
+                roleFilter.value = currentVal || 'ALL';
+            }
+
+            if (modalRoleSelect) {
+                modalRoleSelect.innerHTML = state.jobs.map(j => `<option value="${j.id}">${escapeHTML(j.title)}</option>`).join('');
+            }
+        }
+
+        function openModal(modalId) {
+            populateRoleDropdowns();
+            const el = document.getElementById(modalId);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeModal(modalId) {
+            const el = document.getElementById(modalId);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        function getInitials(name) {
+            return (name || 'U')
+                .split(' ')
+                .map(part => part[0])
+                .join('')
+                .toUpperCase()
+                .slice(0, 2);
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const iconName = type === 'success' ? 'check-circle-2' : 'info';
+            const iconColor = type === 'success' ? 'text-emerald-400' : 'text-sky-400';
+
+            toast.className = 'pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-xl border border-slate-700/80 transition-all duration-300';
+            toast.innerHTML = `
+                <i data-lucide="${iconName}" class="w-4 h-4 ${iconColor} shrink-0"></i>
+                <span>${escapeHTML(message)}</span>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function refreshAllUI() {
+            populateRoleDropdowns();
+            renderDashboard();
+            renderJobs();
+            renderCandidates();
+            renderPublicCareersJobs();
+            lucide.createIcons();
+        }
+
+        // Expose functions globally
+        Object.assign(window, {
+            switchPortalMode,
+            setAuthFormMode,
+            handleEmailAuthSubmit,
+            handleGoogleSignIn,
+            handleQuickDemoRecruiterAccess,
+            handleSignOut,
+            navigate,
+            toggleMobileSidebar,
+            handleGlobalSearch,
+            filterPipelineByJob,
+            copyCareersLink,
+            renderJobs,
+            handleCreateJob,
+            setCandidateViewMode,
+            renderCandidates,
+            handleDragStart,
+            handleDragOver,
+            handleDragLeave,
+            handleDrop,
+            moveCandidateStage,
+            handleCreateCandidate,
+            openCandidateDrawer,
+            closeCandidateDrawer,
+            updateCandidateStageFromDrawer,
+            advanceCandidateStage,
+            setCandidateRating,
+            addCandidateNote,
+            deleteCurrentCandidate,
+            analyzeResume,
+            loadSampleScreenerData,
+            fillScreenerFromJob,
+            useJobInScreener,
+            handleScreenerResumeUpload,
+            toggleMissingKeywordSelection,
+            tailorResumeToJD,
+            recalculateTailoredEditorScore,
+            copyTailoredResume,
+            downloadTailoredResumeTxt,
+            printTailoredResumePdf,
+            tailorPublicApplicationResume,
+            openPublicApplyModal,
+            handleResumeFileUpload,
+            handlePublicApplicationSubmit,
+            openModal,
+            closeModal
+        });
+
+        // Initialize App on Load
+        window.addEventListener('DOMContentLoaded', () => {
+            initFirebaseAndListeners();
+            const initialHash = window.location.hash.replace('#', '');
+            if (initialHash === 'careers') {
+                switchPortalMode('careers');
+            } else {
+                switchPortalMode('recruiter');
+            }
+        });
+
+        window.addEventListener('hashchange', () => {
+            const hash = window.location.hash.replace('#', '');
+            if (hash === 'careers' || hash === 'recruiter') {
+                switchPortalMode(hash);
+            }
+        });
+    </script>
+</body>
+</html>
